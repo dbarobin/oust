@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Builds for both architectures. macos-latest can wait in the queue until GitHub gives up.
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: make test
+      - run: scripts/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Oust
+          path: build/out/*
+          if-no-files-found: error
