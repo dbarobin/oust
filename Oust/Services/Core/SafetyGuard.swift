@@ -7,7 +7,8 @@ struct SafetyGuard: Sendable {
 
     /// Apps that are part of macOS. They cannot be removed, whatever the settings are.
     func isPartOfSystem(_ url: URL) -> Bool {
-        let paths = [url.standardizedFileURL.path, url.resolvingSymlinksInPath().path]
+        // The data volume is mounted below /System, but what is on it belongs to the user.
+        let paths = [url.standardizedFileURL.path, url.resolvingSymlinksInPath().path].map { DataVolume.shortened($0) ?? $0 }
         return paths.contains { path in ["/System/", "/usr/", "/bin/", "/sbin/", "/private/var/db/"].contains { path.hasPrefix($0) } }
     }
 
