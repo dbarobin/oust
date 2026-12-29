@@ -178,6 +178,34 @@ struct Sandbox {
         #expect(!allows(mail.url.path, .application, mail))
     }
 
+    @Test func appsOnTheDataVolumeAreNotPartOfTheSystem() {
+        for path in ["/System/Volumes/Data/Applications/A.app", "/System/Volumes/Data/Users/someone/Applications/A.app", "/System/Volumes/Data/A.app"] {
+            #expect(!safety.isPartOfSystem(URL(filePath: path)), "\(path)")
+        }
+        for path in ["/System/Volumes/Data/System/Library/A.app", "/System/Volumes/Data/private/var/db/A.app", "/System/Volumes/Preboot/A.app", "/System/Volumes/Database/A.app"] {
+            #expect(safety.isPartOfSystem(URL(filePath: path)), "\(path)")
+        }
+    }
+
+    /// Finds, removes and restores an app that was given by its path on the data volume.
+    @Test func appsOnTheDataVolumeAreFoundUnderTheirUsualPath() throws {
+        let box = try Sandbox(); defer { box.remove() }
+        let app = try box.app("OustTest Volume", id: "com.acme.volume")
+        try box.file(.caches, "com.acme.volume")
+        // /var is a link that only the system volume has.
+        let path = app.url.path
+        let long = URL(filePath: "/System/Volumes/Data" + (path.hasPrefix("/var/") ? "/private" : "") + path)
+        try #require(FileManager.default.fileExists(atPath: long.path))
+        let given = try #require(AppInfo(bundleAt: long))
+        #expect(given.url.path == app.url.path)
+        #expect(Set(box.scan(given).keys) == ["app", "caches/com.acme.volume"])
+        let service = TrashService(safety: SafetyGuard(roots: box.roots))
+        let outcome = service.trash([ResidualScanner(roots: box.roots).scan(given, installed: [app])])
+        #expect(outcome.failures.isEmpty && outcome.moved.count == 2)
+        #expect(service.restore(outcome.moved).isEmpty)
+        #expect(FileManager.default.fileExists(atPath: app.url.path))
+    }
+
     @Test func foldersBehindLinksAreRefused() throws {
         let box = try Sandbox(); defer { box.remove() }
         let app = try box.app("Editor", id: "com.acme.editor")

@@ -131,7 +131,7 @@ final class AppModel {
             }
             if app.url == Bundle.main.bundleURL.standardizedFileURL || app.bundleID == Bundle.main.bundleIdentifier {
                 refusal = refusal ?? note(.app(url), tr("refuse.self.title"), tr("refuse.self.message"))
-            } else if safety.isPartOfSystem(url) {
+            } else if safety.isPartOfSystem(app.url) {
                 refusal = refusal ?? note(.app(url), tr("refuse.system.title", app.name), tr("refuse.system.message"))
             } else if app.isApple, settings.protectsAppleApps {
                 var warning = note(.app(url), tr("refuse.apple.title", app.name), tr("refuse.apple.message"))

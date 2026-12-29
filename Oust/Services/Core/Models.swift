@@ -32,7 +32,7 @@ struct AppInfo: Identifiable, Hashable, Sendable {
               let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return nil }
         let file = url.deletingPathExtension().lastPathComponent
         let names = ["CFBundleName", "CFBundleDisplayName", "CFBundleExecutable"].compactMap { info[$0] as? String }
-        self.init(url: url.standardizedFileURL,
+        self.init(url: DataVolume.visible(url.standardizedFileURL).standardizedFileURL,
                   bundleID: (info["CFBundleIdentifier"] as? String).flatMap { $0.isEmpty ? nil : $0 },
                   name: file,
                   aliases: Set(names.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }),
@@ -51,6 +51,28 @@ struct AppInfo: Identifiable, Hashable, Sendable {
 
     /// Second parts of bundle identifiers that say nothing about the developer.
     private static let sharedHosts: Set = ["apple", "github", "gitlab", "electron", "app", "apps", "mac", "macos", "www"]
+}
+
+/// macOS keeps /Applications, /Users and more on a second volume, and shows them at the top of the disk.
+/// So /System/Volumes/Data/Applications/A.app and /Applications/A.app are the same app.
+enum DataVolume {
+    private static let mount = "/System/Volumes/Data/"
+
+    /// The path without the mount point, or `nil` if it is not on the data volume.
+    static func shortened(_ path: String) -> String? {
+        path.hasPrefix(mount) ? "/" + path.dropFirst(mount.count) : nil
+    }
+
+    /// The path people know, as long as it leads to the same file.
+    static func visible(_ url: URL) -> URL {
+        guard let short = shortened(url.path), let file = identity(url.path), file == identity(short) else { return url }
+        return URL(filePath: short)
+    }
+
+    private static func identity(_ path: String) -> [UInt64]? {
+        var info = stat()
+        return lstat(path, &info) == 0 ? [UInt64(bitPattern: Int64(info.st_dev)), info.st_ino] : nil
+    }
 }
 
 /// Where a file belongs; also the four parts of the size bar.

@@ -13,13 +13,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    # Intel, because macos-latest can wait in the queue until GitHub gives up.
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/install-xcodegen.sh
+      - run: make test
+
   build:
     # Builds for both architectures. macos-latest can wait in the queue until GitHub gives up.
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
-      - run: brew install xcodegen
-      - run: make test
+      - run: scripts/install-xcodegen.sh
       - run: scripts/build.sh
       - uses: actions/upload-artifact@v7
         with:
