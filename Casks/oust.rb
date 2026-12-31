@@ -1,7 +1,7 @@
 cask "oust" do
   # Filled in by scripts/update-cask.sh once a release is published.
-  version "0.4.0"
-  sha256 "ebfdabff601933246c9a80e5e616f72d12d7aa40254887d338ccd4c8909311bc"
+  version "0.5.0"
+  sha256 "44761474c746d7081a32923846226aae2ace7b29932a4cfcde13d55ca4d5f235"
 
   url "https://github.com/dbarobin/oust/releases/download/v#{version}/Oust-#{version}.dmg"
   name "Oust"
