@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        model.refreshAccess()
         model.launchAtLogin.refresh()
         if model.mode == .hitList, model.stage == .idle { model.refreshList() }
     }

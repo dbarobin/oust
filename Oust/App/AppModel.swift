@@ -241,10 +241,11 @@ final class AppModel {
     }
 
     var fullDiskAccessQuestion: Dialog {
-        Dialog(icon: .symbol("externaldrive.badge.person.crop"), title: tr("access.title"), message: tr("access.message"),
-               primary: .init(title: tr("action.openSettings")) { [weak self] in
+        let isWaiting = fullDiskAccess == .needsReopening
+        return Dialog(icon: .symbol("externaldrive.badge.person.crop"), title: tr("access.title"), message: isWaiting ? tr("access.reopen.message") : tr("access.message"),
+               primary: .init(title: isWaiting ? tr("access.reopen") : tr("action.openSettings")) { [weak self] in
                    self?.dismissDialog()
-                   self?.openFullDiskAccess()
+                   if isWaiting { self?.reopen() } else { self?.openFullDiskAccess() }
                },
                secondary: .init(title: tr("access.skip"), perform: { [weak self] in
                    self?.goesWithoutFullDiskAccess = true
@@ -253,13 +254,48 @@ final class AppModel {
                }, isCancel: false))
     }
 
+    // MARK: Permissions
+
+    enum Access { case granted, missing, needsReopening }
+
+    /// What macOS really allows, which can differ from the switch in System Settings.
+    private(set) var fullDiskAccess = Access.missing
+
+    func refreshAccess() {
+        if FullDiskAccess.isGranted { fullDiskAccess = .granted } else if fullDiskAccess == .granted { fullDiskAccess = .missing }
+    }
+
     /// macOS does not list Oust by itself, so Finder shows it, ready to be dragged into the list.
     func openFullDiskAccess() {
-        if !FullDiskAccess.isGranted {
-            FullDiskAccess.forget()
+        refreshAccess()
+        if fullDiskAccess != .granted {
+            // Only once: after that the entry may be a new one that waits for Oust to be reopened.
+            if fullDiskAccess == .missing { PrivacyList.fullDiskAccess.forgetOust() }
+            fullDiskAccess = .needsReopening
             reveal(Bundle.main.bundleURL)
         }
         NSWorkspace.shared.open(Links.fullDiskAccess)
+    }
+
+    /// macOS does not say whether this permission works, so the entry only goes when it is known to be useless or when asked to.
+    func openAppManagement(addingAgain: Bool) {
+        if addingAgain {
+            PrivacyList.appManagement.forgetOust()
+            reveal(Bundle.main.bundleURL)
+        }
+        NSWorkspace.shared.open(Links.appManagement)
+    }
+
+    /// Quits, and opens Oust again once it is gone.
+    func reopen() {
+        guard stage != .ousting, !isBusy else { return }
+        let helper = Process()
+        helper.executableURL = URL(filePath: "/bin/sh")
+        // The values are arguments, so nothing in them is run as a script.
+        helper.arguments = ["-c", "for i in $(seq 100); do kill -0 \"$1\" 2>/dev/null || exec /usr/bin/open \"$2\"; sleep 0.1; done", "sh",
+                            String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundleURL.path]
+        guard (try? helper.run()) != nil else { return }
+        NSApp.terminate(nil)
     }
 
     /// The apps themselves and helpers inside their bundles.
@@ -350,6 +386,7 @@ final class AppModel {
 
     var canUseFinder: Bool { !isBusy && outcome.failures.contains(where: \.canUseFinder) }
     var needsFullDiskAccess: Bool { outcome.failures.contains { $0.reason == .fullDiskAccess } }
+    var needsAppManagement: Bool { outcome.failures.contains { $0.reason == .permission } }
 
     func retryWithFinder() {
         guard stage == .done, canUseFinder else { return }
@@ -446,5 +483,7 @@ final class AppModel {
         (self.stage, self.mode, self.incoming, self.targets, self.outcome, self.apps) = (stage, mode, incoming, targets, outcome, apps)
         selection = Set(targets.flatMap(\.files).filter(\.isSuggested).map(\.url))
     }
+
+    func stage(_ access: Access) { fullDiskAccess = access }
     #endif
 }

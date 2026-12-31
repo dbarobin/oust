@@ -3,11 +3,37 @@ import SwiftUI
 struct PreferencesView: View {
     let model: AppModel
     let showUpdate: () -> Void
+    /// The window has to fit on a small screen; what is left over scrolls.
+    var maxHeight = (NSScreen.main?.visibleFrame.height ?? 800) - 20
 
+    private static let header: CGFloat = 40
     private var settings: AppSettings { model.settings }
     private var language: LocalizationManager { .shared }
 
     var body: some View {
+        CappedHeight(limit: maxHeight - Self.header) {
+            ScrollView {
+                sections
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 26)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .padding(.top, Self.header)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .top) {
+            Text(tr("settings.title")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 8).allowsHitTesting(false)
+        }
+        .background(WindowBackdrop())
+        .onAppear {
+            model.launchAtLogin.refresh()
+            model.refreshAccess()
+        }
+    }
+
+    private var sections: some View {
         VStack(alignment: .leading, spacing: 20) {
             section(tr("settings.general")) {
                 row(tr("settings.login"), loginNote, isWarning: model.launchAtLogin.state == .needsApproval || model.launchAtLogin.hasFailed) {
@@ -23,6 +49,24 @@ struct PreferencesView: View {
                     // The languages keep their own names, so that everybody can find theirs.
                     SegmentedPill(segments: [.init(value: AppLanguage.system, title: tr("appearance.system")), .init(value: .english, title: "English"),
                                              .init(value: .chinese, title: "简体中文")], selection: language.language) { language.language = $0 }
+                }
+            }
+            section(tr("settings.permissions")) {
+                row(tr("settings.disk"), diskNote, isWarning: model.fullDiskAccess != .granted) {
+                    switch model.fullDiskAccess {
+                    case .granted:
+                        Label(tr("settings.allowed"), systemImage: "checkmark.circle.fill").font(Typeface.caption.weight(.semibold)).foregroundStyle(Theme.positive).fixedSize()
+                        Button(tr("settings.manage")) { model.openFullDiskAccess() }.buttonStyle(QuietButtonStyle(height: 28))
+                    case .missing:
+                        Button(tr("settings.setUp")) { model.openFullDiskAccess() }.buttonStyle(QuietButtonStyle(height: 28))
+                    case .needsReopening:
+                        Button(tr("settings.manage")) { model.openFullDiskAccess() }.buttonStyle(QuietButtonStyle(height: 28))
+                        Button(tr("access.reopen")) { model.reopen() }.buttonStyle(QuietButtonStyle(height: 28))
+                    }
+                }
+                row(tr("settings.apps"), tr("settings.apps.note")) {
+                    Button(tr("settings.manage")) { model.openAppManagement(addingAgain: false) }.buttonStyle(QuietButtonStyle(height: 28))
+                    Button(tr("settings.addAgain")) { model.openAppManagement(addingAgain: true) }.buttonStyle(QuietButtonStyle(height: 28))
                 }
             }
             section(tr("settings.updates")) {
@@ -47,21 +91,19 @@ struct PreferencesView: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 56)
-        .padding(.bottom, 26)
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
-        .overlay(alignment: .top) {
-            Text(tr("settings.title")).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 8).allowsHitTesting(false)
-        }
-        .background(WindowBackdrop())
-        .onAppear { model.launchAtLogin.refresh() }
     }
 
     private var loginNote: String? {
         if model.launchAtLogin.hasFailed { return tr("settings.login.failed") }
         return model.launchAtLogin.state == .needsApproval ? tr("settings.login.approval") : tr("settings.login.note")
+    }
+
+    private var diskNote: String {
+        switch model.fullDiskAccess {
+        case .granted: tr("settings.disk.granted")
+        case .missing: tr("settings.disk.missing")
+        case .needsReopening: tr("settings.disk.reopen")
+        }
     }
 
     private var updateNote: String {
@@ -97,6 +139,20 @@ struct PreferencesView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(minHeight: 44)
+    }
+}
+
+/// As tall as its content, up to a limit.
+private struct CappedHeight: Layout {
+    let limit: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(.init(width: proposal.width, height: nil)) ?? .zero
+        return CGSize(width: size.width, height: min(size.height, limit))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
     }
 }
 

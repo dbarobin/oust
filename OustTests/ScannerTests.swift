@@ -239,7 +239,7 @@ struct Sandbox {
 
     /// Permission to manage apps does not cover containers, so the reason has to name the right one.
     @Test(arguments: [(Location.containers, false, TrashService.Failure.Reason.fullDiskAccess), (.groupContainers, false, .fullDiskAccess),
-                      (.containers, true, .permission), (.caches, false, .permission)])
+                      (.containers, true, .administrator), (.caches, false, .administrator)])
     func namesTheMissingPermission(location: Location, hasAccess: Bool, expected: TrashService.Failure.Reason) throws {
         let box = try Sandbox(); defer { box.remove() }
         let app = try box.app("Editor", id: "com.acme.editor")
@@ -251,6 +251,18 @@ struct Sandbox {
         let outcome = service.trash([Target(app: app, files: [FoundFile(url: url, location: location, reason: .identifier, size: 1, isSuggested: true)])])
         #expect(outcome.failures.map(\.reason) == [expected])
         #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    /// Like an app that an installer put in Applications: the folder around it is open, the app is not.
+    @Test func namesTheAdministratorForLockedApps() throws {
+        let box = try Sandbox(); defer { box.remove() }
+        let app = try box.app("Editor", id: "com.acme.editor"), path = app.url.path
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path) }
+        let outcome = TrashService(safety: SafetyGuard(roots: box.roots)).trash([Target(app: app, files: [FoundFile(url: app.url, location: .application, reason: .application, size: 1, isSuggested: true)])])
+        #expect(outcome.failures.map(\.reason) == [.administrator])
+        #expect(outcome.failures.first?.canUseFinder == true)
+        #expect(FileManager.default.fileExists(atPath: path))
     }
 
     @Test func refusesWhatTheGuardRefuses() throws {
