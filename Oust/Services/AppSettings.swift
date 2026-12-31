@@ -41,7 +41,7 @@ enum Links {
     static let donation = URL(string: "https://ko-fi.com/robinwen")!
     /// Privacy & Security > App Management
     static let appManagement = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
-    /// Privacy & Security > Full Disk Access
+    /// Privacy & Security > Full Disk Access. macOS 27.3 only scrolls to its row, and no other link does better.
     static let fullDiskAccess = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
     static let upgradeCommand = "brew upgrade --cask oust"
 }

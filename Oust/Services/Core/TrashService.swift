@@ -8,6 +8,13 @@ enum FullDiskAccess {
         guard file < 0 else { close(file); return true }
         return errno != EPERM && errno != EACCES
     }
+
+    /// Takes Oust off the list. macOS ties the permission to the signature of one build, so after an update the switch
+    /// can be on and mean nothing, and only adding Oust again helps. Call it only when the permission is missing.
+    static func forget() {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        _ = TrashService.run("/usr/bin/tccutil", ["reset", "SystemPolicyAllFiles", id])
+    }
 }
 
 /// Moves files to the Trash, and back. Nothing in Oust deletes a file for good.
@@ -106,7 +113,7 @@ struct TrashService: Sendable {
         _ = run("/bin/launchctl", ["bootout", "gui/\(getuid())/\(label)"])
     }
 
-    private static func run(_ tool: String, _ arguments: [String]) -> Int32 {
+    fileprivate static func run(_ tool: String, _ arguments: [String]) -> Int32 {
         let process = Process()
         process.executableURL = URL(filePath: tool)
         process.arguments = arguments
