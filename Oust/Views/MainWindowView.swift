@@ -84,7 +84,7 @@ struct DialogView: View {
                 Text(dialog.message).font(.system(size: 12.5)).foregroundStyle(Theme.textSecondary).lineSpacing(2).padding(.top, 6)
                 HStack(spacing: 10) {
                     if let secondary = dialog.secondary {
-                        Button(secondary.title, action: secondary.perform).buttonStyle(QuietButtonStyle(isWide: true)).keyboardShortcut(.cancelAction)
+                        Button(secondary.title, action: secondary.perform).buttonStyle(QuietButtonStyle(isWide: true)).keyboardShortcut(secondary.isCancel ? .cancelAction : nil)
                     }
                     Button(dialog.primary.title, action: dialog.primary.perform).buttonStyle(PrimaryButtonStyle(isWide: true)).keyboardShortcut(.defaultAction)
                 }

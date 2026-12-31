@@ -237,6 +237,22 @@ struct Sandbox {
         #expect(FileManager.default.fileExists(atPath: caches.path))
     }
 
+    /// Permission to manage apps does not cover containers, so the reason has to name the right one.
+    @Test(arguments: [(Location.containers, false, TrashService.Failure.Reason.fullDiskAccess), (.groupContainers, false, .fullDiskAccess),
+                      (.containers, true, .permission), (.caches, false, .permission)])
+    func namesTheMissingPermission(location: Location, hasAccess: Bool, expected: TrashService.Failure.Reason) throws {
+        let box = try Sandbox(); defer { box.remove() }
+        let app = try box.app("Editor", id: "com.acme.editor")
+        let url = try box.file(location, "com.acme.editor"), folder = url.deletingLastPathComponent().path
+        // Nothing can be moved out of a folder that is read-only.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        let service = TrashService(safety: SafetyGuard(roots: box.roots), hasFullDiskAccess: { hasAccess })
+        let outcome = service.trash([Target(app: app, files: [FoundFile(url: url, location: location, reason: .identifier, size: 1, isSuggested: true)])])
+        #expect(outcome.failures.map(\.reason) == [expected])
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
     @Test func refusesWhatTheGuardRefuses() throws {
         let box = try Sandbox(); defer { box.remove() }
         let app = try box.app("Editor", id: "com.acme.editor")
