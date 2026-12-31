@@ -79,7 +79,9 @@ struct ResultView: View {
                 Text(model.needsFullDiskAccess ? tr("result.accessHint") : tr("result.permissionHint")).font(Typeface.caption).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
                     Button(tr("result.useFinder")) { model.retryWithFinder() }
-                    Button(tr("result.openPrivacy")) { NSWorkspace.shared.open(model.needsFullDiskAccess ? Links.fullDiskAccess : Links.appManagement) }
+                    Button(tr("result.openPrivacy")) {
+                        if model.needsFullDiskAccess { model.openFullDiskAccess() } else { NSWorkspace.shared.open(Links.appManagement) }
+                    }
                 }
                 .buttonStyle(QuietButtonStyle(height: 30))
             }

@@ -244,13 +244,22 @@ final class AppModel {
         Dialog(icon: .symbol("externaldrive.badge.person.crop"), title: tr("access.title"), message: tr("access.message"),
                primary: .init(title: tr("action.openSettings")) { [weak self] in
                    self?.dismissDialog()
-                   NSWorkspace.shared.open(Links.fullDiskAccess)
+                   self?.openFullDiskAccess()
                },
                secondary: .init(title: tr("access.skip"), perform: { [weak self] in
                    self?.goesWithoutFullDiskAccess = true
                    self?.dismissDialog()
                    self?.oust()
                }, isCancel: false))
+    }
+
+    /// macOS does not list Oust by itself, so Finder shows it, ready to be dragged into the list.
+    func openFullDiskAccess() {
+        if !FullDiskAccess.isGranted {
+            FullDiskAccess.forget()
+            reveal(Bundle.main.bundleURL)
+        }
+        NSWorkspace.shared.open(Links.fullDiskAccess)
     }
 
     /// The apps themselves and helpers inside their bundles.
