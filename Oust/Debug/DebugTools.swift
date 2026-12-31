@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Tools for development, in debug builds only. None of them changes a file.
 ///   Oust --scan <app>...        print what would be found
-///   Oust --snapshots <folder>   draw every window with sample data
+///   Oust --snapshots <folder> [name]   draw every window with sample data, or those whose name starts so
 @MainActor
 enum DebugTools {
     static func run() -> Bool {
@@ -22,7 +22,7 @@ enum DebugTools {
         }
         if let index = arguments.firstIndex(of: "--snapshots"), arguments.count > index + 1 {
             NSApp.setActivationPolicy(.accessory)
-            Task { await snapshots(URL(filePath: arguments[index + 1])); exit(0) }
+            Task { await snapshots(URL(filePath: arguments[index + 1]), only: arguments.count > index + 2 ? arguments[index + 2] : ""); exit(0) }
             return true
         }
         return false
@@ -30,7 +30,7 @@ enum DebugTools {
 
     // MARK: Snapshots
 
-    private static func snapshots(_ folder: URL) async {
+    private static func snapshots(_ folder: URL, only prefix: String) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let language = LocalizationManager.shared.language
         defer { LocalizationManager.shared.language = language }
@@ -39,7 +39,7 @@ enum DebugTools {
             for appearance in [AppAppearance.light, .dark] {
                 NSApp.appearance = appearance.nsAppearance
                 let suffix = "\(language == .english ? "en" : "zh")-\(appearance.rawValue).png"
-                func save(_ name: String, _ size: CGSize? = nil, _ view: some View) async { await draw(view, size, to: folder.appending(path: "\(name)-\(suffix)")) }
+                func save(_ name: String, _ size: CGSize? = nil, _ view: some View) async { if name.hasPrefix(prefix) { await draw(view, size, to: folder.appending(path: "\(name)-\(suffix)")) } }
                 func main(_ name: String, _ prepare: (AppModel) -> Void) async {
                     let model = AppModel(settings: AppSettings(defaults: UserDefaults(suiteName: "io.github.dbarobin.oust.snapshots")!))
                     prepare(model)
@@ -53,6 +53,9 @@ enum DebugTools {
                 await main("done") { $0.stage(.done, targets: [one], outcome: .init(moved: all.map { .init(file: $0, trashed: $0.url) })) }
                 await main("failed") { model in
                     model.stage(.done, targets: [one], outcome: .init(moved: all.dropFirst().map { .init(file: $0, trashed: $0.url) }, failures: [.init(file: all[0], app: one.app, reason: .permission)]))
+                }
+                await main("failed-admin") { model in
+                    model.stage(.done, targets: [one], outcome: .init(moved: all.dropFirst().map { .init(file: $0, trashed: $0.url) }, failures: [.init(file: all[0], app: one.app, reason: .administrator)]))
                 }
                 await main("failed-access") { model in
                     model.stage(.done, targets: [one], outcome: .init(moved: [.init(file: all[0], trashed: all[0].url)], failures: all.dropFirst().prefix(4).map { .init(file: $0, app: one.app, reason: .fullDiskAccess) }))
@@ -68,6 +71,14 @@ enum DebugTools {
                 }
                 let model = AppModel(settings: AppSettings(defaults: UserDefaults(suiteName: "io.github.dbarobin.oust.snapshots")!))
                 await save("settings", nil, PreferencesView(model: model, showUpdate: {}).overlay(alignment: .topLeading) { TrafficLights(inset: 0) })
+                await save("settings-small", nil, PreferencesView(model: model, showUpdate: {}, maxHeight: 700).overlay(alignment: .topLeading) { TrafficLights(inset: 0) })
+                model.stage(.needsReopening)
+                await save("settings-reopen", nil, PreferencesView(model: model, showUpdate: {}).overlay(alignment: .topLeading) { TrafficLights(inset: 0) })
+                await main("dialog-reopen") { model in
+                    model.stage(.review, targets: [sampleTarget("Jink", 1)])
+                    model.stage(.needsReopening)
+                    model.present(model.fullDiskAccessQuestion)
+                }
                 await save("about", nil, AboutView().overlay(alignment: .topLeading) { TrafficLights(inset: 0) })
             }
         }

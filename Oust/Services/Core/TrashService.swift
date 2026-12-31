@@ -9,11 +9,17 @@ enum FullDiskAccess {
         return errno != EPERM && errno != EACCES
     }
 
-    /// Takes Oust off the list. macOS ties the permission to the signature of one build, so after an update the switch
-    /// can be on and mean nothing, and only adding Oust again helps. Call it only when the permission is missing.
-    static func forget() {
+}
+
+/// A list in Privacy & Security. macOS ties a permission to the signature of one build, so after an update
+/// the switch can be on and mean nothing, and only adding Oust again helps.
+enum PrivacyList: String {
+    case fullDiskAccess = "SystemPolicyAllFiles", appManagement = "SystemPolicyAppBundles"
+
+    /// Takes Oust off the list, so that it can be added again.
+    func forgetOust() {
         guard let id = Bundle.main.bundleIdentifier else { return }
-        _ = TrashService.run("/usr/bin/tccutil", ["reset", "SystemPolicyAllFiles", id])
+        _ = TrashService.run("/usr/bin/tccutil", ["reset", rawValue, id])
     }
 }
 
@@ -25,13 +31,14 @@ struct TrashService: Sendable {
     }
 
     struct Failure: Hashable, Identifiable, Sendable {
-        enum Reason: Hashable, Sendable { case permission, fullDiskAccess, refused, other(String) }
+        /// `administrator`: the file belongs to somebody else, and no permission for Oust changes that.
+        enum Reason: Hashable, Sendable { case permission, fullDiskAccess, administrator, refused, other(String) }
         let file: FoundFile
         let app: AppInfo
         let reason: Reason
         var id: URL { file.url }
         /// Finder has permissions of its own, and can ask for a password.
-        var canUseFinder: Bool { reason == .permission || reason == .fullDiskAccess }
+        var canUseFinder: Bool { [.permission, .fullDiskAccess, .administrator].contains(reason) }
     }
 
     struct Outcome: Sendable {
@@ -65,7 +72,7 @@ struct TrashService: Sendable {
                 } catch {
                     // It went away by itself, for example when the app quit.
                     if (try? FileManager.default.attributesOfItem(atPath: file.url.path)) == nil, Self.isMissing(error) { continue }
-                    outcome.failures.append(Failure(file: file, app: target.app, reason: reason(error, at: file.location)))
+                    outcome.failures.append(Failure(file: file, app: target.app, reason: reason(error, for: file)))
                 }
             }
         }
@@ -135,13 +142,18 @@ struct TrashService: Sendable {
             || ($0.domain == NSPOSIXErrorDomain && $0.code == Int(ENOENT)) || ($0.domain == NSOSStatusErrorDomain && $0.code == -43) }
     }
 
-    private func reason(_ error: Error, at location: Location) -> Failure.Reason {
+    private func reason(_ error: Error, for file: FoundFile) -> Failure.Reason {
         let isPermission = Self.chain(error).contains {
             ($0.domain == NSCocoaErrorDomain && [NSFileWriteNoPermissionError, NSFileReadNoPermissionError].contains($0.code))
                 || ($0.domain == NSPOSIXErrorDomain && [Int(EPERM), Int(EACCES)].contains($0.code))
                 || ($0.domain == NSOSStatusErrorDomain && [-54, -61, -5000, -8072].contains($0.code))
         }
         guard isPermission else { return .other(error.localizedDescription) }
-        return location.needsFullDiskAccess && !hasFullDiskAccess() ? .fullDiskAccess : .permission
+        if file.location.needsFullDiskAccess, !hasFullDiskAccess() { return .fullDiskAccess }
+        // Moving a folder takes write access to the folder itself as well as to the one it is in.
+        return Self.isLocked(file.url) || Self.isLocked(file.url.deletingLastPathComponent()) ? .administrator : .permission
     }
+
+    /// Whether the owner and mode of a file keep Oust out. Privacy settings answer EPERM instead.
+    private static func isLocked(_ url: URL) -> Bool { access(url.path, W_OK) != 0 && errno == EACCES }
 }

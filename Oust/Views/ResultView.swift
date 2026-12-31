@@ -76,11 +76,13 @@ struct ResultView: View {
             .scrollIndicators(.never)
             .frame(height: min(CGFloat(failures.count) * 36, 100))
             if model.canUseFinder {
-                Text(model.needsFullDiskAccess ? tr("result.accessHint") : tr("result.permissionHint")).font(Typeface.caption).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
+                Text(hint).font(Typeface.caption).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
                     Button(tr("result.useFinder")) { model.retryWithFinder() }
-                    Button(tr("result.openPrivacy")) {
-                        if model.needsFullDiskAccess { model.openFullDiskAccess() } else { NSWorkspace.shared.open(Links.appManagement) }
+                    if model.needsFullDiskAccess {
+                        Button(tr("result.openPrivacy")) { model.openFullDiskAccess() }
+                    } else if model.needsAppManagement {
+                        Button(tr("result.openPrivacy")) { model.openAppManagement(addingAgain: true) }
                     }
                 }
                 .buttonStyle(QuietButtonStyle(height: 30))
@@ -92,9 +94,15 @@ struct ResultView: View {
         .card()
     }
 
+    private var hint: String {
+        if model.needsFullDiskAccess { return tr("result.accessHint") }
+        return model.needsAppManagement ? tr("result.permissionHint") : tr("result.administratorHint")
+    }
+
     private func reason(_ failure: TrashService.Failure) -> String {
         switch failure.reason {
         case .permission: tr("failure.permission")
+        case .administrator: tr("failure.administrator")
         case .fullDiskAccess: tr("failure.fullDiskAccess")
         case .refused: tr("failure.refused")
         case .other(let text): text
