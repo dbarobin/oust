@@ -70,6 +70,9 @@
 "stubborn.title" = "%@ won’t quit";
 "stubborn.message" = "It may be waiting for your answer. If you force it to quit, unsaved work is lost.";
 "stubborn.force" = "Force Quit and Oust";
+"access.title" = "Oust needs Full Disk Access";
+"access.message" = "macOS keeps this app’s containers behind Full Disk Access; App Management is not enough. Turn on Oust in the list, reopen it and try again. Or go on, and the containers stay for now.";
+"access.skip" = "Go On";
 "result.one" = "%@ is out";
 "result.many" = "%lld apps are out";
 "result.leftovers" = "The leftovers are out";
@@ -82,9 +85,11 @@
 "result.putBackHelp" = "Moves everything back to where it was";
 "result.stayed" = "Left in place: %lld";
 "result.permissionHint" = "Finder can ask for an administrator’s password and use the same Trash. Or allow Oust to manage apps in Privacy & Security.";
+"result.accessHint" = "Finder can move these to the same Trash. Or put everything back, give Oust Full Disk Access, reopen it and try again.";
 "result.useFinder" = "Remove with Finder…";
 "result.openPrivacy" = "Open Privacy & Security";
 "failure.permission" = "macOS did not allow it";
+"failure.fullDiskAccess" = "Needs Full Disk Access";
 "failure.refused" = "Stopped by Oust’s safety check";
 "restore.failed.title" = "Could not put back: %lld";
 "restore.failed.message" = "These files are no longer in the Trash, or something new is in their place. Look for them in the Trash.";

@@ -69,6 +69,7 @@ In `~/Library`: Application Support, Preferences (and ByHost), Caches, HTTPStora
 ## Good to know
 
 - **Permissions.** macOS may ask whether Oust may access data from other apps, which it needs to measure their containers, or manage other apps, which it needs to remove them.
+- **Full Disk Access.** macOS keeps the containers of sandboxed apps behind this permission and never asks for it. Turn on Oust in System Settings → Privacy & Security → Full Disk Access, then reopen it. Without it, **Remove with Finder…** can move the containers. If it stops working after an update, remove Oust from that list and add it again.
 - **App Store apps** belong to the administrator. If macOS refuses, **Remove with Finder…** lets Finder ask for your password. It uses the same Trash, but **Put Back** in Oust does not cover those files; use Finder's own.
 - **The Trash still takes up space** until you empty it.
 - **Privacy.** No account and no tracking. The only network request asks GitHub for the latest version, once a day; you can turn it off.

@@ -1,5 +1,15 @@
 import Foundation
 
+/// macOS never asks for this permission by itself, and has no call that tells whether it was given.
+enum FullDiskAccess {
+    /// Tries to open a file that only apps with the permission may read. Nothing is read from it.
+    static var isGranted: Bool {
+        let file = open("/Library/Application Support/com.apple.TCC/TCC.db", O_RDONLY | O_CLOEXEC)
+        guard file < 0 else { close(file); return true }
+        return errno != EPERM && errno != EACCES
+    }
+}
+
 /// Moves files to the Trash, and back. Nothing in Oust deletes a file for good.
 struct TrashService: Sendable {
     struct Moved: Hashable, Sendable {
@@ -8,11 +18,13 @@ struct TrashService: Sendable {
     }
 
     struct Failure: Hashable, Identifiable, Sendable {
-        enum Reason: Hashable, Sendable { case permission, refused, other(String) }
+        enum Reason: Hashable, Sendable { case permission, fullDiskAccess, refused, other(String) }
         let file: FoundFile
         let app: AppInfo
         let reason: Reason
         var id: URL { file.url }
+        /// Finder has permissions of its own, and can ask for a password.
+        var canUseFinder: Bool { reason == .permission || reason == .fullDiskAccess }
     }
 
     struct Outcome: Sendable {
@@ -26,6 +38,7 @@ struct TrashService: Sendable {
     }
 
     var safety = SafetyGuard()
+    var hasFullDiskAccess: @Sendable () -> Bool = { FullDiskAccess.isGranted }
 
     func trash(_ targets: [Target]) -> Outcome {
         var outcome = Outcome()
@@ -45,7 +58,7 @@ struct TrashService: Sendable {
                 } catch {
                     // It went away by itself, for example when the app quit.
                     if (try? FileManager.default.attributesOfItem(atPath: file.url.path)) == nil, Self.isMissing(error) { continue }
-                    outcome.failures.append(Failure(file: file, app: target.app, reason: Self.reason(error)))
+                    outcome.failures.append(Failure(file: file, app: target.app, reason: reason(error, at: file.location)))
                 }
             }
         }
@@ -69,7 +82,7 @@ struct TrashService: Sendable {
 
     /// Finder can ask for an administrator's password, which App Store apps need. It uses the same Trash.
     func trashWithFinder(_ failures: [Failure]) -> [FoundFile] {
-        let allowed = failures.filter { $0.reason == .permission && safety.allows($0.file, of: $0.app) }
+        let allowed = failures.filter { $0.canUseFinder && safety.allows($0.file, of: $0.app) }
         guard !allowed.isEmpty else { return [] }
         // The paths are arguments, so nothing in them is run as a script.
         let script = """
@@ -115,12 +128,13 @@ struct TrashService: Sendable {
             || ($0.domain == NSPOSIXErrorDomain && $0.code == Int(ENOENT)) || ($0.domain == NSOSStatusErrorDomain && $0.code == -43) }
     }
 
-    private static func reason(_ error: Error) -> Failure.Reason {
-        let isPermission = chain(error).contains {
+    private func reason(_ error: Error, at location: Location) -> Failure.Reason {
+        let isPermission = Self.chain(error).contains {
             ($0.domain == NSCocoaErrorDomain && [NSFileWriteNoPermissionError, NSFileReadNoPermissionError].contains($0.code))
                 || ($0.domain == NSPOSIXErrorDomain && [Int(EPERM), Int(EACCES)].contains($0.code))
                 || ($0.domain == NSOSStatusErrorDomain && [-54, -61, -5000, -8072].contains($0.code))
         }
-        return isPermission ? .permission : .other(error.localizedDescription)
+        guard isPermission else { return .other(error.localizedDescription) }
+        return location.needsFullDiskAccess && !hasFullDiskAccess() ? .fullDiskAccess : .permission
     }
 }

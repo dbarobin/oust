@@ -70,6 +70,9 @@
 "stubborn.title" = "%@ 没有退出";
 "stubborn.message" = "它可能正在等待你的回应。强制退出会丢失未存储的内容。";
 "stubborn.force" = "强制退出并清除";
+"access.title" = "需要“完全磁盘访问权限”";
+"access.message" = "macOS 对应用容器单独设限，仅有“App 管理”权限还不够。请在列表中开启 Oust，重新打开后再试。也可以继续，容器会暂时留在原处。";
+"access.skip" = "继续";
 "result.one" = "%@ 已请出";
 "result.many" = "%lld 个应用已请出";
 "result.leftovers" = "残留文件已清出";
@@ -82,9 +85,11 @@
 "result.putBackHelp" = "将所有文件放回原来的位置";
 "result.stayed" = "未能移除：%lld 项";
 "result.permissionHint" = "可以交给 Finder，由它请求管理员授权并移到同一个废纸篓；也可以在“隐私与安全性”中允许 Oust 管理应用。";
+"result.accessHint" = "可以交给 Finder 移到同一个废纸篓；也可以先全部放回，为 Oust 开启“完全磁盘访问权限”，重新打开后再试。";
 "result.useFinder" = "通过 Finder 移除…";
 "result.openPrivacy" = "打开隐私与安全性";
 "failure.permission" = "macOS 未授予权限";
+"failure.fullDiskAccess" = "需要“完全磁盘访问权限”";
 "failure.refused" = "已被 Oust 的安全检查拦下";
 "restore.failed.title" = "有 %lld 项未能放回";
 "restore.failed.message" = "这些文件可能已不在废纸篓中，或原位置已有新的文件。请在废纸篓中查看。";

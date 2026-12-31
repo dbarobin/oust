@@ -54,6 +54,13 @@ enum DebugTools {
                 await main("failed") { model in
                     model.stage(.done, targets: [one], outcome: .init(moved: all.dropFirst().map { .init(file: $0, trashed: $0.url) }, failures: [.init(file: all[0], app: one.app, reason: .permission)]))
                 }
+                await main("failed-access") { model in
+                    model.stage(.done, targets: [one], outcome: .init(moved: [.init(file: all[0], trashed: all[0].url)], failures: all.dropFirst().prefix(4).map { .init(file: $0, app: one.app, reason: .fullDiskAccess) }))
+                }
+                await main("dialog-access") { model in
+                    model.stage(.review, targets: [one])
+                    model.present(model.fullDiskAccessQuestion)
+                }
                 await main("list") { $0.stage(.idle, mode: .hitList, apps: sampleList) }
                 await main("dialog") { model in
                     model.stage(.review, targets: [one])

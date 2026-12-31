@@ -115,6 +115,9 @@ enum Location: String, CaseIterable, Sendable {
         }
     }
 
+    /// macOS guards these folders separately: permission to manage apps does not cover them.
+    var needsFullDiskAccess: Bool { self == .containers || self == .groupContainers }
+
     /// Only here do apps name their files after themselves instead of their identifier.
     var allowsNames: Bool {
         switch self {

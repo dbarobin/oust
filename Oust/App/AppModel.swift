@@ -22,6 +22,8 @@ final class AppModel {
         struct Action {
             let title: String
             let perform: @MainActor () -> Void
+            /// Whether the Escape key does it, as a secondary action.
+            var isCancel = true
         }
         let icon: Icon
         let title: String
@@ -53,6 +55,8 @@ final class AppModel {
     var query = ""
     var sort = Sort.name
 
+    /// Asked once; after that the result says what stayed.
+    @ObservationIgnored private var goesWithoutFullDiskAccess = false
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var listing: Task<Void, Never>?
 
@@ -223,6 +227,10 @@ final class AppModel {
 
     func oust() {
         guard stage == .review, !selection.isEmpty, dialog == nil else { return }
+        // Asked first: the permission needs a restart of Oust, and by then the app would be gone and its data hard to find.
+        if !goesWithoutFullDiskAccess, selectedFiles.contains(where: { $0.location.needsFullDiskAccess }), !FullDiskAccess.isGranted {
+            return present(fullDiskAccessQuestion)
+        }
         let running = runningApps()
         guard let first = running.first else { return perform() }
         let names = Set(running.map { $0.localizedName ?? "" }).sorted().formatted(.list(type: .and).locale(LocalizationManager.shared.locale))
@@ -230,6 +238,19 @@ final class AppModel {
                               primary: .init(title: tr("running.quit")) { [weak self] in self?.quitAndOust(running, force: false) })
         question.secondary = cancelAction
         present(question)
+    }
+
+    var fullDiskAccessQuestion: Dialog {
+        Dialog(icon: .symbol("externaldrive.badge.person.crop"), title: tr("access.title"), message: tr("access.message"),
+               primary: .init(title: tr("action.openSettings")) { [weak self] in
+                   self?.dismissDialog()
+                   NSWorkspace.shared.open(Links.fullDiskAccess)
+               },
+               secondary: .init(title: tr("access.skip"), perform: { [weak self] in
+                   self?.goesWithoutFullDiskAccess = true
+                   self?.dismissDialog()
+                   self?.oust()
+               }, isCancel: false))
     }
 
     /// The apps themselves and helpers inside their bundles.
@@ -318,7 +339,8 @@ final class AppModel {
         }
     }
 
-    var canUseFinder: Bool { !isBusy && outcome.failures.contains { $0.reason == .permission } }
+    var canUseFinder: Bool { !isBusy && outcome.failures.contains(where: \.canUseFinder) }
+    var needsFullDiskAccess: Bool { outcome.failures.contains { $0.reason == .fullDiskAccess } }
 
     func retryWithFinder() {
         guard stage == .done, canUseFinder else { return }
