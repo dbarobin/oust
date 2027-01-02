@@ -38,6 +38,7 @@ enum Links {
     static let repository = URL(string: "https://github.com/dbarobin/oust")!
     static let issues = URL(string: "https://github.com/dbarobin/oust/issues")!
     static let latestRelease = URL(string: "https://api.github.com/repos/dbarobin/oust/releases/latest")!
+    static let sponsors = URL(string: "https://github.com/sponsors/dbarobin")!
     static let donation = URL(string: "https://ko-fi.com/robinwen")!
     /// Privacy & Security > App Management
     static let appManagement = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!

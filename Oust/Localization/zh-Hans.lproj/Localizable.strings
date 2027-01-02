@@ -130,8 +130,9 @@
 "settings.effects.note" = "关闭后，卸载应用时将不再播放音效，也不会出现屏幕微光。";
 "settings.support" = "支持开发者";
 "donate.title" = "支持 Oust";
-"donate.hint" = "Oust 免费开源。如果它帮到了你，欢迎请作者喝杯咖啡。";
-"donate.action" = "前往 Ko-fi 捐赠";
+"donate.hint" = "Oust 免费开源。如果它帮到了你，欢迎赞助作者。";
+"donate.sponsor" = "GitHub Sponsors";
+"donate.action" = "Ko-fi";
 "update.current" = "当前版本 %@。";
 "update.checking" = "正在检查…";
 "update.upToDate" = "%@ 已是最新版本。";
@@ -146,6 +147,7 @@
 "about.tagline" = "请应用出门，一件不留。";
 "about.credits" = "由 Robin Wen 设计与开发。\n灵感来自 AppZapper，谨此致谢。";
 "about.acknowledgements" = "致谢与许可";
+"about.sponsor" = "赞助";
 "about.donate" = "捐赠";
 "about.website" = "GitHub";
 "credits.text" = "Oust 完全使用 Apple 原生框架构建，不包含任何第三方代码。“拖入即卸载”的创意来自 AppZapper，Oust 与其并无关联。感谢每一位反馈问题、提出建议和支持这个项目的朋友。";
@@ -176,4 +178,5 @@
 "menu.help" = "帮助";
 "menu.website" = "Oust 的 GitHub 主页";
 "menu.issue" = "反馈问题…";
+"menu.sponsor" = "在 GitHub 上赞助";
 "menu.donate" = "前往 Ko-fi 捐赠";

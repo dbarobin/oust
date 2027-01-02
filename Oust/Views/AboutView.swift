@@ -28,6 +28,7 @@ struct AboutView: View {
             HStack(spacing: 10) {
                 Button(tr("about.acknowledgements")) { showsCredits = true }
                 Spacer()
+                Button { NSWorkspace.shared.open(Links.sponsors) } label: { Label(tr("about.sponsor"), systemImage: "heart") }
                 Button { NSWorkspace.shared.open(Links.donation) } label: { Label(tr("about.donate"), systemImage: "cup.and.saucer") }
                 Button { NSWorkspace.shared.open(Links.repository) } label: { Label(tr("about.website"), systemImage: "arrow.up.right") }
             }

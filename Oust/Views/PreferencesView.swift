@@ -86,8 +86,12 @@ struct PreferencesView: View {
             }
             section(tr("settings.support")) {
                 row(tr("donate.title"), tr("donate.hint")) {
-                    Button { NSWorkspace.shared.open(Links.donation) } label: { Label(tr("donate.action"), systemImage: "cup.and.saucer") }
-                        .buttonStyle(QuietButtonStyle(height: 30))
+                    HStack(spacing: 8) {
+                        Button { NSWorkspace.shared.open(Links.sponsors) } label: { Label(tr("donate.sponsor"), systemImage: "heart") }
+                        Button { NSWorkspace.shared.open(Links.donation) } label: { Label(tr("donate.action"), systemImage: "cup.and.saucer") }
+                    }
+                    .fixedSize()
+                    .buttonStyle(QuietButtonStyle(height: 30))
                 }
             }
         }

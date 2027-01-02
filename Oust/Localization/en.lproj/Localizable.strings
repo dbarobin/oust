@@ -130,8 +130,9 @@
 "settings.effects.note" = "Turning this off will disable the screen flash and sound effects that play when ousting an application.";
 "settings.support" = "Support";
 "donate.title" = "Support Oust";
-"donate.hint" = "Oust is free. If it helps you, you can buy the author a coffee.";
-"donate.action" = "Donate on Ko-fi";
+"donate.hint" = "Oust is free. If it helps you, you can support the author.";
+"donate.sponsor" = "GitHub Sponsors";
+"donate.action" = "Ko-fi";
 "update.current" = "You have version %@.";
 "update.checking" = "Checking…";
 "update.upToDate" = "Version %@ is the latest.";
@@ -146,6 +147,7 @@
 "about.tagline" = "Out goes the app, and all it left behind.";
 "about.credits" = "Designed and developed by Robin Wen.\nInspired by AppZapper, with thanks.";
 "about.acknowledgements" = "Acknowledgements";
+"about.sponsor" = "Sponsor";
 "about.donate" = "Donate";
 "about.website" = "GitHub";
 "credits.text" = "Oust is built only with Apple’s own frameworks and contains no third-party code. The idea of dropping an app to remove it comes from AppZapper; Oust is not affiliated with it. Thank you to everyone who reports bugs, suggests ideas and supports the project.";
@@ -176,4 +178,5 @@
 "menu.help" = "Help";
 "menu.website" = "Oust on GitHub";
 "menu.issue" = "Report an Issue…";
+"menu.sponsor" = "Sponsor on GitHub";
 "menu.donate" = "Donate on Ko-fi";
