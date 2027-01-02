@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ])
         let help = menu(tr("menu.help"), [
             item("menu.website", #selector(openWebsite), target: self), item("menu.issue", #selector(openIssues), target: self),
-            separator(), item("menu.donate", #selector(donate), target: self),
+            separator(), item("menu.sponsor", #selector(sponsor), target: self), item("menu.donate", #selector(donate), target: self),
         ])
         let main = NSMenu()
         for entry in [
@@ -158,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func showHitList() { mainWindow.show(); model.show(.hitList) }
     @objc private func openWebsite() { NSWorkspace.shared.open(Links.repository) }
     @objc private func openIssues() { NSWorkspace.shared.open(Links.issues) }
+    @objc private func sponsor() { NSWorkspace.shared.open(Links.sponsors) }
     @objc private func donate() { NSWorkspace.shared.open(Links.donation) }
 }
 

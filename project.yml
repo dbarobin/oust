@@ -7,8 +7,8 @@ options:
 settings:
   base:
     # The only place the version is set.
-    MARKETING_VERSION: 0.5.0
-    CURRENT_PROJECT_VERSION: 5
+    MARKETING_VERSION: 0.6.0
+    CURRENT_PROJECT_VERSION: 6
     SWIFT_VERSION: "6.0"
     ARCHS: arm64 x86_64
     # Signs to run locally. scripts/build.sh signs releases.
