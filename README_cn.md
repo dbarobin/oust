@@ -6,7 +6,7 @@
 
 **请应用出门，一件不留。**
 
-[下载](#安装) · [捐赠](https://ko-fi.com/robinwen) · [English](README.md)
+[下载](#安装) · [赞助](https://github.com/sponsors/dbarobin) · [捐赠](https://ko-fi.com/robinwen) · [English](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/review-zh-dark.png">
@@ -80,7 +80,7 @@ brew install --cask dbarobin/oust/oust
 
 ## 支持
 
-如果 Oust 帮你省去了翻找资源库的麻烦，欢迎[在 Ko-fi 请我喝杯咖啡](https://ko-fi.com/robinwen)。
+如果 Oust 帮你省去了翻找资源库的麻烦，欢迎[在 GitHub 上赞助我](https://github.com/sponsors/dbarobin)，或[在 Ko-fi 请我喝杯咖啡](https://ko-fi.com/robinwen)。
 
 ## 许可证
 

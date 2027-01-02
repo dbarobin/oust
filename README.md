@@ -6,7 +6,7 @@
 
 **Out goes the app, and all it left behind.**
 
-[Download](#install) · [Donate](https://ko-fi.com/robinwen) · [简体中文](README_cn.md)
+[Download](#install) · [Sponsor](https://github.com/sponsors/dbarobin) · [Donate](https://ko-fi.com/robinwen) · [简体中文](README_cn.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/review-en-dark.png">
@@ -80,7 +80,7 @@ Found a bug, or a file that Oust missed? [Open an issue](https://github.com/dbar
 
 ## Support
 
-If Oust saves you some digging in the Library folder, you can [buy me a coffee on Ko-fi](https://ko-fi.com/robinwen).
+If Oust saves you some digging in the Library folder, you can [sponsor me on GitHub](https://github.com/sponsors/dbarobin) or [buy me a coffee on Ko-fi](https://ko-fi.com/robinwen).
 
 ## License
 
